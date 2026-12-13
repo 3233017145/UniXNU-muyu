@@ -462,15 +462,28 @@ jobs:
         run: |
           set -x
           mkdir -p ../vb ../artifacts-full
-          python3 unixnu build payload --help 2>&1 | tail -40
-          python3 ../UniXNU-braveark/scripts/patch-vendor-boot.py --help 2>&1 | head -30
-          python3 ../UniXNU-braveark/scripts/build-sheng-payload.py --help 2>&1 | head -3
-          ls ../UniXNU-braveark/scripts
+          brew install lld
+          ln -sf "$(brew --prefix lld)/bin/ld.lld" "$(brew --prefix llvm)/bin/ld.lld"
+          ls -l "$(brew --prefix llvm)/bin/ld.lld"
           python3 unixnu build payload -D ../UniXNU-braveark \
             --kernel out/muyu/kernel/kernel.macho \
-            --unique-chip-id 0000000000000001 --dry-run \
-            2>&1 | tail -60 | tee ../vb/payload-dryrun.log
-          cp ../vb/payload-dryrun.log ../artifacts-full/ 2>/dev/null || true
+            --unique-chip-id 0000000000000001 \
+            2>&1 | tail -80 | tee ../vb/payload.log
+          cp out/muyu/logs/payload*.log ../artifacts-full/ 2>/dev/null || true
+          P=$(find out -name payload.img | head -1); echo "payload=$P"
+          if [ -n "$P" ]; then
+            ls -l "$P"
+            gh release download inputs-v1 -R "$GITHUB_REPOSITORY" \
+              -p vendor_boot_base.img.gz.enc -D ../vb
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:ARTIFACT_KEY \
+              -in ../vb/vendor_boot_base.img.gz.enc | gunzip > ../vb/base.img
+            python3 ../UniXNU-braveark/scripts/patch-vendor-boot.py --fragments \
+              --base ../vb/base.img --payload "$P" --output ../vb/vendor_boot_test.img
+            ls -l ../vb/vendor_boot_test.img
+            cp "$P" ../vb/vendor_boot_test.img ../artifacts-full/ 2>/dev/null || true
+          fi
+          cp ../vb/payload.log ../artifacts-full/
+          rm -f ../vb/base.img          
           
       - name: Encrypt the braveark-kernel-full artifact
         if: always()
