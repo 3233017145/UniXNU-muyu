@@ -285,6 +285,12 @@ jobs:
           repository: Allenwdk/UniXNU
           ref: uke
           path: UniXNU
+          
+      - name: Skip the broken NativeMetal submodule
+        working-directory: UniXNU
+        run: |
+          git config submodule.drivers/NativeMetal.update none
+          git config submodule.drivers/NativeMetal.active false
 
       - name: Record the UniXNU revision
         id: base
