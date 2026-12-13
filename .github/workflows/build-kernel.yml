@@ -453,7 +453,7 @@ jobs:
           done
           ls -l ../artifacts-full
 
-            - name: Try payload and vendor_boot
+      - name: Try payload and vendor_boot
         continue-on-error: true
         working-directory: UniXNU
         env:
